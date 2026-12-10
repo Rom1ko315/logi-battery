@@ -143,7 +143,7 @@ namespace LogiBattery
             var endpoint = new Endpoint { Id = key, Path = device.Path };
             if (protocol == 1)
             {
-                endpoint.Name = name ?? "Logitech · слот " + address;
+                endpoint.Name = name ?? Lang.T("Logitech · слот ", "Logitech · slot ") + address;
                 foreach (int register in LegacyRegisters)
                 {
                     endpoint.Type = register;
@@ -210,7 +210,7 @@ namespace LogiBattery
                             BitConverter.ToString(identity, 11, 6);
                 }
             }
-            endpoint.Name = name ?? (receiver ? "Logitech · слот " + address : "Logitech " + device.Product.ToString("X4"));
+            endpoint.Name = name ?? (receiver ? Lang.T("Logitech · слот ", "Logitech · slot ") + address : "Logitech " + device.Product.ToString("X4"));
             if (endpoint.Type == 0x1F20)
                 endpoint.Kind = DeviceKind.Headset;
             else if (endpoint.Name == MouseName || endpoint.Name == "PRO X Superlight")
@@ -270,7 +270,8 @@ namespace LogiBattery
         {
             string name = KnownName(product);
             if (name == null && denied && ReceiverSlots(product) != 0)
-                name = ReceiverSlots(product) == 6 && product == 0xC548 ? "Приёмник Logi Bolt" : "Приёмник Logitech";
+                name = ReceiverSlots(product) == 6 && product == 0xC548 ?
+                    Lang.T("Приёмник Logi Bolt", "Logi Bolt receiver") : Lang.T("Приёмник Logitech", "Logitech receiver");
             if (name != null)
                 readings.Add(new Reading(name, available: false, accessDenied: denied, id: key,
                     kind: IsG733(product) ? DeviceKind.Headset : DeviceKind.Other));

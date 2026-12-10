@@ -21,10 +21,12 @@ namespace LogiBattery
         }
 
         public string Value { get { return Level.HasValue ? (Estimated ? "≈" : "") + Level.Value + "%" : BandLabel; } }
-        public string Status { get { return Charging ? "Заряжается" : Level == 100 ? "Полный заряд" :
-            Level.HasValue ? (Estimated ? "Оценка по напряжению" : "Подключено") :
-            Band != BatteryBand.Unknown ? "Уровень по данным устройства" :
-            AccessDenied ? "Нет доступа к HID" : Available ? "Ожидание данных" : "Нет связи"; } }
+        public string Status { get { return Charging ? Lang.T("Заряжается", "Charging") :
+            Level == 100 ? Lang.T("Полный заряд", "Fully charged") :
+            Level.HasValue ? (Estimated ? Lang.T("Оценка по напряжению", "Estimated from voltage") : Lang.T("Подключено", "Connected")) :
+            Band != BatteryBand.Unknown ? Lang.T("Уровень по данным устройства", "Level reported by device") :
+            AccessDenied ? Lang.T("Нет доступа к HID", "No HID access") :
+            Available ? Lang.T("Ожидание данных", "Waiting for data") : Lang.T("Нет связи", "Not connected"); } }
 
         public int BarLevel
         {
@@ -37,10 +39,10 @@ namespace LogiBattery
             {
                 switch (Band)
                 {
-                    case BatteryBand.Critical: return "Критич.";
-                    case BatteryBand.Low: return "Низкий";
-                    case BatteryBand.Good: return "Хороший";
-                    case BatteryBand.Full: return "Полный";
+                    case BatteryBand.Critical: return Lang.T("Критич.", "Critical");
+                    case BatteryBand.Low: return Lang.T("Низкий", "Low");
+                    case BatteryBand.Good: return Lang.T("Хороший", "Good");
+                    case BatteryBand.Full: return Lang.T("Полный", "Full");
                     default: return "—";
                 }
             }

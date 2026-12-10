@@ -14,7 +14,7 @@ using FormsTimer = System.Windows.Forms.Timer;
 
 [assembly: AssemblyTitle("Logi Battery")]
 [assembly: AssemblyDescription("Logitech battery levels in the Windows notification area")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 namespace LogiBattery
 {
@@ -32,8 +32,10 @@ namespace LogiBattery
             }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            if (args.Length == 2 && args[0] == "--preview")
+            if ((args.Length == 2 || args.Length == 3) && args[0] == "--preview")
             {
+                if (args.Length == 3)
+                    Lang.Use(args[2] == "ru" ? Language.Russian : Language.English);
                 using (var panel = new BatteryPanel())
                 {
                     panel.UpdateReadings(new[] {
@@ -69,7 +71,7 @@ namespace LogiBattery
         private readonly Monitor monitor = new Monitor();
         private readonly Dictionary<string, LowCharge> alerts = new Dictionary<string, LowCharge>();
         private readonly ContextMenuStrip menu = new ContextMenuStrip();
-        private readonly ToolStripMenuItem autoStart;
+        private readonly ToolStripMenuItem openPanel, refresh, autoStart, testNotification, language, languageAuto, exit;
         private Reading[] readings = new Reading[0];
         private BatteryPanel panel;
         private DateTime? updated;
@@ -77,16 +79,28 @@ namespace LogiBattery
 
         public Tray()
         {
-            menu.Items.Add("Открыть виджет", null, (sender, args) => TogglePanel());
-            menu.Items.Add("Обновить заряд", null, (sender, args) => RefreshBattery());
-            autoStart = new ToolStripMenuItem("Запускать с Windows");
-            autoStart.Click += (sender, args) => ToggleAutoStart();
-            menu.Items.Add(autoStart);
-            menu.Items.Add("Проверить уведомление", null, (sender, args) =>
-                Notify("Проверка уведомления", "Заряд ниже 30%. Пора поставить устройство на зарядку."));
-            menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("Выход", null, (sender, args) => ExitThread());
-            menu.Opening += (sender, args) => autoStart.Checked = HasAutoStart();
+            openPanel = new ToolStripMenuItem("", null, (sender, args) => TogglePanel());
+            refresh = new ToolStripMenuItem("", null, (sender, args) => RefreshBattery());
+            autoStart = new ToolStripMenuItem("", null, (sender, args) => ToggleAutoStart());
+            testNotification = new ToolStripMenuItem("", null, (sender, args) =>
+                Notify(Lang.T("Проверка уведомления", "Test notification"),
+                    Lang.T("Заряд ниже 30%. Пора поставить устройство на зарядку.",
+                        "Battery below 30%. Time to charge the device.")));
+            language = new ToolStripMenuItem("Language / Язык");
+            languageAuto = LanguageItem(Language.Auto);
+            language.DropDownItems.Add(languageAuto);
+            language.DropDownItems.Add(LanguageItem(Language.English));
+            language.DropDownItems.Add(LanguageItem(Language.Russian));
+            exit = new ToolStripMenuItem("", null, (sender, args) => ExitThread());
+            menu.Items.AddRange(new ToolStripItem[] {
+                openPanel, refresh, autoStart, testNotification, language, new ToolStripSeparator(), exit });
+            menu.Opening += (sender, args) =>
+            {
+                autoStart.Checked = HasAutoStart();
+                foreach (ToolStripMenuItem item in language.DropDownItems)
+                    item.Checked = (Language)item.Tag == Lang.Choice;
+            };
+            ApplyLanguage();
             icon = new NotifyIcon { ContextMenuStrip = menu };
             UpdateIcon();
             icon.Visible = true;
@@ -95,6 +109,34 @@ namespace LogiBattery
             timer.Tick += (sender, args) => RefreshBattery();
             timer.Interval = 50;
             timer.Start();
+        }
+
+        private ToolStripMenuItem LanguageItem(Language choice)
+        {
+            string text = choice == Language.English ? "English" : choice == Language.Russian ? "Русский" : "";
+            var item = new ToolStripMenuItem(text) { Tag = choice };
+            item.Click += (sender, args) =>
+            {
+                Lang.Set(choice);
+                ApplyLanguage();
+            };
+            return item;
+        }
+
+        private void ApplyLanguage()
+        {
+            openPanel.Text = Lang.T("Открыть виджет", "Open widget");
+            refresh.Text = Lang.T("Обновить заряд", "Refresh battery");
+            autoStart.Text = Lang.T("Запускать с Windows", "Start with Windows");
+            testNotification.Text = Lang.T("Проверить уведомление", "Test notification");
+            languageAuto.Text = Lang.T("Как в Windows", "Windows default");
+            exit.Text = Lang.T("Выход", "Exit");
+            if (icon == null)
+                return;
+            iconKey = null;
+            UpdateIcon();
+            if (panel != null)
+                panel.UpdateReadings(readings, updated);
         }
 
         private async void RefreshBattery()
@@ -114,10 +156,10 @@ namespace LogiBattery
                     panel.UpdateReadings(readings, updated);
                 var low = readings.Where(ShouldNotify).ToArray();
                 if (low.Length != 0)
-                    Notify("Пора зарядить Logitech",
+                    Notify(Lang.T("Пора зарядить Logitech", "Time to charge Logitech"),
                         string.Join("  ·  ", low.Take(4).Select(reading => Limit(reading.Name, 36) + " " + reading.Value))
                         + (low.Length > 4 ? "  ·  +" + (low.Length - 4) : "")
-                        + "\nЗаряд ниже 30%.");
+                        + Lang.T("\nЗаряд ниже 30%.", "\nBattery below 30%."));
             }
             catch (Exception error)
             {
@@ -165,7 +207,7 @@ namespace LogiBattery
                 artwork = replacement;
                 iconKey = key;
             }
-            string tooltip = readings.Length == 0 ? "Заряд Logitech" :
+            string tooltip = readings.Length == 0 ? Lang.T("Заряд Logitech", "Logitech battery") :
                 string.Join(" · ", visible.Select(row => Limit(row.Name, visible.Length > 2 ? 12 : 22) + " " + row.Value));
             icon.Text = Limit(tooltip + (readings.Length > visible.Length ? " +" + (readings.Length - visible.Length) : ""), 63);
         }
@@ -223,7 +265,8 @@ namespace LogiBattery
                 if (!(error is System.Security.SecurityException ||
                     error is UnauthorizedAccessException || error is IOException))
                     throw;
-                MessageBox.Show("Windows не разрешила изменить автозапуск.", "Logi Battery");
+                MessageBox.Show(Lang.T("Windows не разрешила изменить автозапуск.",
+                    "Windows did not allow changing the startup setting."), "Logi Battery");
             }
         }
 

@@ -12,7 +12,7 @@ $destination = Join-Path $PSScriptRoot 'dist'
 New-Item -ItemType Directory -Path $destination -Force | Out-Null
 $executable = Join-Path $destination 'LogiBattery.exe'
 $icon = Join-Path $PSScriptRoot 'app.ico'
-$sources = 'Battery.cs', 'Hid.cs', 'Inventory.cs', 'Panel.cs', 'Program.cs' |
+$sources = 'Battery.cs', 'Hid.cs', 'Inventory.cs', 'Lang.cs', 'Panel.cs', 'Program.cs' |
     ForEach-Object { Join-Path $PSScriptRoot $_ }
 
 $options = '/nologo', '/target:winexe', '/platform:anycpu', '/optimize+', '/warnaserror+', '/codepage:65001'

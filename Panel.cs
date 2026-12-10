@@ -28,7 +28,7 @@ namespace LogiBattery
 
         public BatteryPanel()
         {
-            Text = "Заряд Logitech";
+            Text = Lang.T("Заряд Logitech", "Logitech battery");
             AccessibleName = Text;
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.Manual;
@@ -79,6 +79,8 @@ namespace LogiBattery
         {
             this.readings = readings;
             this.updated = updated;
+            Text = Lang.T("Заряд Logitech", "Logitech battery");
+            AccessibleName = Text;
             page = Math.Min(page, PageCount - 1);
             AccessibleDescription = string.Join(", ", readings.Select(row => row.Name + " " + row.Value));
             ResizePanel();
@@ -146,14 +148,15 @@ namespace LogiBattery
             if (readings.Length == 0)
             {
                 BatteryArt.FillRound(graphics, new RectangleF(12, 43, 294, 62), 9, Card);
-                Label(graphics, updated.HasValue ? "Устройства с данными о заряде не найдены" : "Считываю заряд…",
+                Label(graphics, updated.HasValue ? Lang.T("Устройства с данными о заряде не найдены", "No devices with battery data found") :
+                    Lang.T("Считываю заряд…", "Reading battery…"),
                     name, SecondaryText, 22, 64);
             }
             int first = page * RowsPerPage;
             for (int i = first; i < Math.Min(readings.Length, first + RowsPerPage); i++)
                 DrawDevice(graphics, readings[i], i, 43 + (i - first) * 69);
             if (updated.HasValue)
-                Label(graphics, "Обновлено в " + updated.Value.ToString("HH:mm"),
+                Label(graphics, Lang.T("Обновлено в ", "Updated at ") + updated.Value.ToString("HH:mm"),
                     caption, SecondaryText, 16, PanelHeight - 25);
             if (PageCount > 1)
             {
